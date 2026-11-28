@@ -321,6 +321,28 @@ def test_filter_area_nan_not_corrupted():
     assert set(unique_vals).issubset({0.0, 1.0}), \
         f"Unexpected values after relabelling: {unique_vals}"
 
+def test_filter_area_regional_grid_not_wrapped():
+    """Blobs touching west and east edges on a regional grid remain separate objects"""
+    data = np.zeros((1, 10, 20))
+    data[0, 4:7, 0:3] = 1.0
+    data[0, 4:7, 17:20] = 1.0
+    da = xr.DataArray(
+        data,
+        dims=["time", "lat", "lon"],
+        coords={
+            "time": [0],
+            "lat": np.arange(10.0),
+            "lon": np.arange(20.0)
+        },
+    )
+    
+    area, _, _, N_initial = filter_area(
+        da, xdim="lon", ydim="lat",
+        min_size_quartile=0.0, min_area_cells=1
+    )
+
+    assert N_initial == 2
+    assert sorted(area.values.tolist()) == [9, 9]
 
 # ── label_3d ─────────────────────────────────────────────────────────────────
 
@@ -375,6 +397,26 @@ def test_wrap_labels_consecutive():
     wrapped, N = wrap_labels(arr.copy())
     unique = np.unique(wrapped)
     assert list(unique) == list(range(N + 1))
+
+def test_wrap_labels_merges_across_date_line():
+    """Labels at date line edges are merged into a single label."""
+    labels = np.zeros((1, 4, 6), dtype=int)
+    # add blob that overlaps date line edge
+    labels[0, 1, 0:3] = 1
+    labels[0, 1, 4:6] = 2
+    # additional blob that doesn't overlap date line edge
+    labels[0, 3, 2:5] = 3
+
+    wrapped, num_labels = wrap_labels(labels.copy())
+
+    # check that events 1 and 2 are now the same
+    assert wrapped[0, 1, 0] == wrapped[0, 1, 5]
+    # check interior blob is still a separate event
+    assert wrapped[0, 3, 3] != wrapped[0, 1, 5]
+    # check number of events is correct
+    assert num_events == 2
+    # check background is still 0
+    assert (wrapped[labels == 0] == 0).all()
 
 # ── label_temporal_neighbor - contain_thresh = 0.0 ───────────────────────────────────────────────────────────────
 
@@ -549,6 +591,35 @@ class TestSurfTrackerContainThresh:
         t_tn = self._tracker(da, mask, method="temporal_neighbor", contain_thresh=0.0)
         t_3d.run(); t_tn.run()
         assert t_3d.n_events() == t_tn.n_events() == 1
+
+    def test_one_step_gap(self):
+        """Events with a gap of at least one time step creates separate events"""
+        no_gap = np.zeros((3, 6, 6))
+        no_gap[:, 2:4, 2:4] = 1
+
+        _, n_no_gap = label_func(no_gap)
+        assert n_no_gap == 1
+
+        # make gap
+        gap = no_gap.copy()
+        gap[1] = 0
+        label, n_gap = label_func(gap)
+
+        assert n_gap == 2
+        assert labels[0, 2, 2] != labels[2, 2, 2]
+        assert(labels[gap == 0] == 0).all()
+
+    def test_diagonal_shift():
+        """Events that touch diagonally are one event using method 3d 
+        and not one event using method temporal neighbor"""
+        data = np.zeros(2, 6, 6)
+        data[0, 0:2, 0:2] = 1
+        data[1, 2:4, 2:4] = 1
+
+        _, n_gap = label_func(gap)
+
+        assert label_3d(data)[1] == 1
+        assert label_temporal_neighbor(data)[1] == 2
  
     def test_invalid_method_raises_on_init(self):
         da, mask = self._blob_pair()
@@ -687,4 +758,50 @@ class TestSurfTrackerIntegration:
         da_chunked = da.chunk({"time": 1, "lat": 45, "lon": 90})
         result = self._make_tracker(da_chunked, mask, method).run()
         assert result is not None
-        
+    
+    # ── SurfTracker Rerunning ─────────────────────────────────────────────────────────────────
+
+    def _two_blobs():
+        """Make two time steps with a 6x6 blob and a 3x3 blob"""
+        frame = np.zeros((20, 40))
+        frame[2:8, 5:11]    = 1
+        frame[12:15, 25:28] = 1
+        da = _make_da([frame, frame])
+        mask = xr.DataArray(np.ones((20, 40)), dims=["lat", "lon"],
+                            coords={"lat": da.lat, "lon": da.lon})
+        return da, mask
+
+    def _small_tracker(da, mask, min_area_cells):
+        return SurfTracker(
+            da, mask, 
+            radius=1, 
+            min_size_quartile=0.0, 
+            min_area_cells=min_area_cells,
+            xdim="lon", ydim="lat"
+        )
+
+    def test_rerun_labels_match_fresh_labels():
+        """Rerunning with updated parameters produces same labels as a 
+        fresh tracker with those parameters"""
+        da, mask = _two_blobs()
+
+        t = _small_tracker(min_area_cells=1)
+        t.run()
+        t.min_area_cells = 20
+        rerun_result = t.run()
+
+        fresh_result = _small_tracker(min_area_cells=20).run()
+
+        np.testing.assert_array_equal(rerun.values, fresh.values)
+
+    def test_rerun_attrs_match_fresh_attrs():
+        da, mask = _two_blobs()
+
+        t = _small_tracker(min_area_cells=1)
+        t.run()
+        t.min_area_cells = 20
+        rerun_result = t.run()
+
+        fresh_result = _small_tracker(min_area_cells=20).run()
+
+        assert rerun.attrs["final objects tracked"] == fresh.attrs["final objects tracked"]

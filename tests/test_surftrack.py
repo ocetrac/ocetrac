@@ -53,6 +53,16 @@ def _make_da(frames, xdim="lon", ydim="lat"):
         },
     )
 
+def _two_blobs():
+        """Make two time steps with a 6x6 blob and a 3x3 blob"""
+        frame = np.zeros((20, 40))
+        frame[2:8, 5:11]    = 1
+        frame[12:15, 25:28] = 1
+        da = _make_da([frame, frame])
+        mask = xr.DataArray(np.ones((20, 40)), dims=["lat", "lon"],
+                            coords={"lat": da.lat, "lon": da.lon})
+        return da, mask
+
 # ── shared fixture ────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -196,10 +206,10 @@ def test_run(example_data, method, radius, min_size_quartile, positive):
     ) == pytest.approx(1.0)
     assert result.attrs["method"] == method
     
-    if positive:
-        assert Anom.sum() >= 0
-    else:
-        assert Anom.sum() <= 0
+    tracked = result.notnull()                              # cells that are part of some event
+    assert tracked.any()                                    # check that something was tracked
+    right_sign = (Anom > 0) if positive else (Anom < 0)
+    assert right_sign.where(tracked, True).all()            # checks that every tracked cell has the sign
 
 
 # ── morphological_operations ─────────────────────────────────────────────────
@@ -257,25 +267,16 @@ def test_filter_area_returns_correct_types(example_data):
 
 
 def test_filter_area_absolute_floor(example_data):
-    """Change 1 — a high min_area_cells removes more objects than the percentile alone."""
-    Anom, mask = example_data
-    binary = morphological_operations(Anom, radius=8, xdim="lon", ydim="lat")
-    masked = apply_mask(binary, mask.broadcast_like(binary))
+    """Change 1 — threshold determined by min_area_cells when it's larger than percentile."""
+    da, _ = _two_blobs()
 
-    # Permissive percentile, but high absolute floor
-    _, _, labels_high_floor, _ = filter_area(
-        masked, xdim="lon", ydim="lat",
-        min_size_quartile=0.0, min_area_cells=5000,
-    )
-    # Very low absolute floor — percentile does the work
-    _, _, labels_low_floor, _ = filter_area(
-        masked, xdim="lon", ydim="lat",
-        min_size_quartile=0.0, min_area_cells=1,
-    )
-    n_high = int((labels_high_floor == 1).values.sum())
-    n_low  = int((labels_low_floor  == 1).values.sum())
-    # High floor removes more → fewer surviving voxels
-    assert n_high <= n_low
+    _, min_area_low, low, _ = filter_area(da, xdim="lon", ydim="lat", min_size_quartile=0.0, min_area_cells=1)
+    _, min_area_high, high, _ = filter_area(da, xdim="lon", ydim="lat", min_size_quartile=0.0, min_area_cells=20)
+
+    assert min_area_low == 9                        # percentile is threshold
+    assert min_area_high == 20                      # min_area_cells is threshold
+    assert int(low.values.sum()) == 2 * (36 + 9)    # both blobs kept
+    assert int(high.values.sum()) == 2 * 36         # only large blob kept
 
 
 def test_filter_area_threshold_is_max_of_floor_and_percentile():
@@ -298,8 +299,8 @@ def test_filter_area_threshold_is_max_of_floor_and_percentile():
     assert (labels_out.values == 1).sum() == 0
 
 
-def test_filter_area_nan_not_corrupted():
-    """Change 2 — NaN cells must stay 0/1 and never become large integers."""
+def test_filter_area_relabel_keeps_background_and_objects():
+    """Change 2 — relabeling keeps all objects and the background remains 0"""
     data = np.full((3, 20, 20), np.nan)
     data[0, 8:13, 8:13] = 1.0
     data[2, 8:13, 8:13] = 1.0
@@ -307,19 +308,16 @@ def test_filter_area_nan_not_corrupted():
                         coords={"time": np.arange(3),
                                 "lat":  np.arange(20),
                                 "lon":  np.arange(20)})
-    mask = xr.DataArray(np.ones((3, 20, 20)), dims=da.dims, coords=da.coords)
-
-    binary = morphological_operations(da.fillna(0), radius=1,
-                                      xdim="lon", ydim="lat")
-    masked = apply_mask(binary, mask)
-
-    area, min_area, binary_labels, N_initial = filter_area(
-        masked, xdim="lon", ydim="lat",
-        min_size_quartile=0.0, min_area_cells=1,
+    
+    _, _, binary_label, N_initial = filter_area(
+        da, xdim="lon", ydim="lat", 
+        min_size_quartile=0.0, 
+        min_area_cells=1
     )
-    unique_vals = np.unique(binary_labels.values)
-    assert set(unique_vals).issubset({0.0, 1.0}), \
-        f"Unexpected values after relabelling: {unique_vals}"
+
+    assert N_initial == 2                                   # check that there is one object per non-empty step
+    assert (binary_labels.values[data == 0] == 0).all()     # check background is still all zeros
+    assert (binary_labels.values[data == 1] == 1).all()     # check that the blob is still there
 
 def test_filter_area_regional_grid_not_wrapped():
     """Blobs touching west and east edges on a regional grid remain separate objects"""
@@ -750,26 +748,19 @@ class TestSurfTrackerIntegration:
  
         n_high = len(np.unique(result_high.values[~np.isnan(result_high.values)]))
         n_low  = len(np.unique(result_low.values[~np.isnan(result_low.values)]))
-        assert n_high <= n_low
+        assert n_low >= 1       # if floor is very small, blobs are tracked
+        assert n_high == 0      # if floor larger than everything, everything is removed
  
     def test_chunked_input_works(self, method):
-        """Change 3 — spatially chunked Dask input must not raise in morphological_operations."""
+        """Change 3 — spatially chunked Dask input must produce same result as unchunked input."""
         da, mask = self._tracker_data()
+        expected = self._make_tracker(da, mask, method).run()
         da_chunked = da.chunk({"time": 1, "lat": 45, "lon": 90})
         result = self._make_tracker(da_chunked, mask, method).run()
-        assert result is not None
+
+        np.testing.assert_array_equal(result.values, expected.values)
     
     # ── SurfTracker Rerunning ─────────────────────────────────────────────────────────────────
-
-    def _two_blobs():
-        """Make two time steps with a 6x6 blob and a 3x3 blob"""
-        frame = np.zeros((20, 40))
-        frame[2:8, 5:11]    = 1
-        frame[12:15, 25:28] = 1
-        da = _make_da([frame, frame])
-        mask = xr.DataArray(np.ones((20, 40)), dims=["lat", "lon"],
-                            coords={"lat": da.lat, "lon": da.lon})
-        return da, mask
 
     def _small_tracker(da, mask, min_area_cells):
         return SurfTracker(

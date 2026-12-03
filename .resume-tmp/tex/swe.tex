@@ -1,0 +1,168 @@
+%-------------------------
+% Resume in LaTeX - Jake's Resume template by Jake Gutierrez, based on https://github.com/sb2nov/resume (MIT license)
+%-------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+% Machine-readable PDF (ATS). pdfLaTeX only; skipped on XeTeX engines such as Tectonic.
+\ifdefined\pdfgentounicode
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+\begin{center}
+    \textbf{\Huge \scshape Amanda Cai} \\ \vspace{1pt}
+    \small 425-365-1356 $|$ \href{mailto:cailovelies@gmail.com}{\underline{cailovelies@gmail.com}} $|$
+    \href{https://www.linkedin.com/in/amanda-cai-5a0b4a264}{\underline{linkedin.com/in/amanda-cai-5a0b4a264}} $|$
+    \href{https://github.com/sleepypanda25}{\underline{github.com/sleepypanda25}}
+\end{center}
+
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {University of Washington, Seattle}{Seattle, WA}
+      {Bachelor of Science in Computer Science \textbf{GPA: 3.89}}{Jun. 2028}
+      \resumeItemListStart
+        \resumeItem{\textbf{Achievements}: Research Assistant, Member of UW Lavin Entrepreneurship Program, Outreach Manager of Mahjong Society, Project Lead in Husky Coding Project}
+        \resumeItem{\textbf{Courses}: Data Structures and Algorithms, Computer Architecture, Data Management, Probability, Statistics, Linear Algebra}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Code the Dream}{Online Bootcamp}
+      {Data Engineering Track}{Mar. 2026 -- Sep. 2026}
+      \resumeItemListStart
+        \resumeItem{Weekly lessons and coding assignments and 1-2 capstone projects throughout course showcasing skills.}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+\section{Projects}
+  \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\textbf{Plan with Husky} $|$ \emph{Java, Spring Boot, SQL, React, JavaScript, HTML, CSS}}{Sep. 2025 -- Jun. 2026}
+          \resumeItemListStart
+            \resumeItem{\emph{\href{https://github.com/hcp-uw/plan-with-husky}{https://github.com/hcp-uw/plan-with-husky}}}
+            \resumeItem{\textbf{Description}: Gamified schedule planner where users earn points by completing tasks and spend them on their pet husky.}
+            \resumeItem{Directed and built the backend in Java and Spring Boot through careful planning with the backend team.}
+            \resumeItem{Built MVP full-stack website with React and JavaScript while managing a team of 4 entry-level developers, leading meetings, and allocating responsibilities.}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Weather Around the World} $|$ \emph{Python, Pandas, SQL, Selenium, Streamlit}}{Jul. 2026 -- Sep. 2026}
+          \resumeItemListStart
+            \resumeItem{\emph{\href{https://github.com/sleepypanda25/Weather-Around-the-World}{https://github.com/sleepypanda25/Weather-Around-the-World}}}
+            \resumeItem{Built an interactive Streamlit dashboard for global weather data ethically web scraped with Selenium, and identified trends using Python, Pandas, and SQL.}
+          \resumeItemListEnd
+  \resumeSubHeadingListEnd
+\section{Experience}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Research Assistant}{Oct. 2026 -- Present}
+      {Ocetrac - PhD student Cassia Cai at UW}{Seattle, WA}
+      \resumeItemListStart
+        \resumeItem{\emph{\href{https://ocetrac.readthedocs.io/en/latest/}{https://ocetrac.readthedocs.io/en/latest/}}}
+        \resumeItem{\textbf{Description}: Open-source Python package that finds and tracks extreme ocean events.}
+        \resumeItem{Guaranteed accurate morphological cleaning and temporal tracking by reworking test functions using Python.}
+        \resumeItem{High documentation accuracy maintained through thorough proofreading of tutorials and overview.}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Head of Business Development}{Jan. 2026 -- Jun. 2026}
+      {Adam Biotech}{Seattle, WA}
+      \resumeItemListStart
+        \resumeItem{\textbf{Description}: Biotech startup developing a toolhead with sensors and AI failure detection for 3D bioprinters.}
+        \resumeItem{Won \textbf{Best Emerging Tech Big Picture Award (\$5000)} at Dempsey Startup Competition}
+        \resumeItem{Connected with 15+ potential investors by effectively promoting company situation and networking.}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Chief Marketing Officer, Marketing Lead}{Jun. 2026 -- Oct. 2026}
+      {KleoKlaw}{Seattle, WA}
+      \resumeItemListStart
+        \resumeItem{\textbf{Description}: Startup developing an AI tool that automates the entire job application process.}
+        \resumeItem{Composed launch video with nearly 200k views through analyzing virality features and storyboard planning.}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: Java, Python, C, SQL (MySQL), JavaScript, HTML/CSS, x86-64 Assembly Language} \\
+     \textbf{Frameworks \& Tools}{: Spring Boot, React, Node.js, REST APIs, Git/GitHub, Streamlit, Selenium} \\
+     \textbf{Technical}{: Data Structures and Algorithms, OOP, Software Development Life Cycle, Testing, Data Engineering, Data Analysis} \\
+     \textbf{Libraries}{: Pandas, NumPy, Matplotlib, Xarray, Dask}
+    }}
+ \end{itemize}
+
+\end{document}
